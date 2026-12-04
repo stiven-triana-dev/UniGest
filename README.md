@@ -1,20 +1,21 @@
-# 🎓 UniGest — Sistema de Gestión Académica Universitaria
+# UniGest — Sistema de gestión académica
 
 ![Java 21](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791)
-![Tests](https://img.shields.io/badge/tests-100%20passing-brightgreen)
 [![Demo](https://img.shields.io/badge/demo-en%20l%C3%ADnea-1E3A34)](https://unigest-d9zx.onrender.com)
 [![API](https://img.shields.io/badge/API-Swagger-85EA2D)](https://unigest-d9zx.onrender.com/swagger-ui.html)
 [![CI](https://github.com/stiven-triana-dev/UniGest/actions/workflows/tests.yml/badge.svg)](https://github.com/stiven-triana-dev/UniGest/actions)
 
-**UniGest** es una aplicación web para administrar procesos académicos universitarios con tres espacios de trabajo: **administración, docencia y estudiantes**. Gestiona matrículas, grupos, evaluaciones, calificaciones y boletines, con acceso controlado según el rol del usuario.
+UniGest es una aplicación web para manejar la parte académica de una universidad. Tiene tres espacios, uno por rol: **administración**, **docentes** y **estudiantes**. Con ella se gestionan matrículas, grupos, evaluaciones, calificaciones y boletines, y cada persona solo ve lo que le corresponde.
 
-**Versión:** `v0.11.0` · **Pruebas:** 101 automatizadas, 0 fallos · **CI:** GitHub Actions con Java 21 y PostgreSQL 18
+La hice para aprender Java y Spring Boot con un problema que conozco de cerca como estudiante: cómo se calculan las notas, quién puede verlas y cuándo.
 
-## 🌐 Demo en línea
+**Versión** `0.11.0` · **101 pruebas** · **CI** con GitHub Actions, Java 21 y PostgreSQL 18
 
-**[unigest-d9zx.onrender.com](https://unigest-d9zx.onrender.com)**: en la pantalla de inicio de sesión elige una cuenta y entras con un clic.
+## Pruébalo
+
+**[unigest-d9zx.onrender.com](https://unigest-d9zx.onrender.com)**: en la pantalla de inicio de sesión eliges una cuenta y entras con un clic.
 
 | Rol | Correo | Qué puedes probar |
 | --- | --- | --- |
@@ -22,193 +23,149 @@
 | Docente | `docente@demo.test` | Sus grupos, el plan de evaluación y el libro de notas |
 | Estudiante | `estudiante@demo.test` | Su boletín por periodo, con notas publicadas y definitivas |
 
-**Documentación de la API:** [unigest-d9zx.onrender.com/swagger-ui.html](https://unigest-d9zx.onrender.com/swagger-ui.html), con todas las rutas REST agrupadas por módulo. Para consultar las rutas protegidas, primero inicia sesión en la demo.
+La contraseña de las tres es `Demo-UniGest-2026`. Los datos son ficticios, se reinician cada vez que el servicio arranca y las cuentas de prueba no se pueden modificar. Como está en el plan gratis de Render, la primera visita puede tardar cerca de un minuto.
 
-Contraseña de las tres cuentas: `Demo-UniGest-2026`. Los datos son ficticios y se reinician cada vez que el servicio arranca, y las cuentas de prueba no se pueden modificar. La primera visita puede tardar cerca de un minuto mientras el servidor gratuito despierta.
+La API está documentada en [Swagger](https://unigest-d9zx.onrender.com/swagger-ui.html), agrupada por módulo. Para probar las rutas protegidas, primero inicia sesión en la demo.
 
-## 🖼️ Capturas
-
-| Panel administrativo | Grupos académicos |
+| Panel de administración | Grupos |
 | --- | --- |
-| ![Panel administrativo](docs/img/panel.png) | ![Grupos académicos](docs/img/grupos.png) |
+| ![Panel de administración](docs/img/panel.png) | ![Grupos](docs/img/grupos.png) |
 
 | Portal docente | Boletín del estudiante |
 | --- | --- |
 | ![Portal docente](docs/img/portal-docente.png) | ![Boletín del estudiante](docs/img/boletin.png) |
 
-| Documentación de la API (Swagger) |
+| Documentación de la API |
 | --- |
 | ![Documentación de la API con Swagger](docs/img/swagger.png) |
 
-## ✨ Funcionalidades
+## Qué hace
 
 | Rol | Qué puede hacer |
 | --- | --- |
-| **Administrador** | Gestionar estudiantes, docentes, programas, asignaturas, periodos, grupos y matrículas; consultar evaluaciones, calificaciones y reportes; emitir credenciales temporales. |
-| **Docente** | Consultar sus grupos asignados; crear y publicar evaluaciones; registrar calificaciones y ver resultados. |
-| **Estudiante** | Consultar sus periodos, asignaturas, notas publicadas y boletines; imprimir o guardar el boletín como PDF. |
+| **Administrador** | Gestiona estudiantes, docentes, programas, asignaturas, periodos, grupos y matrículas; consulta evaluaciones, notas y reportes; entrega claves temporales. |
+| **Docente** | Ve sus grupos, crea y publica evaluaciones, registra notas y ve los resultados. |
+| **Estudiante** | Ve sus periodos, asignaturas, notas publicadas y boletines, y puede imprimir o guardar el boletín en PDF. |
 
-Además incluye cálculo de notas definitivas (y, en materias en curso, la nota que le falta al estudiante para aprobar), historial de correcciones de calificaciones, desactivación lógica de cuentas y exportación de reportes a CSV.
+También calcula la nota definitiva y, en materias que siguen en curso, la nota que le falta al estudiante para aprobar. Guarda el historial de correcciones de cada nota, desactiva cuentas sin borrarlas y exporta reportes a CSV.
 
-## 🛠️ Tecnologías
+## Tecnologías y por qué
 
-| Capa | Tecnologías |
-| --- | --- |
-| Backend | Java 21, Spring Boot 4.1.1, Spring MVC, Spring Data JPA |
-| Documentación | OpenAPI 3.1 con springdoc y Swagger UI |
-| Seguridad | Spring Security, sesiones HTTP, CSRF, BCrypt, control de acceso por roles |
-| Base de datos | PostgreSQL 18, migraciones con Flyway |
-| Frontend | HTML, CSS y JavaScript nativo (sin frameworks) |
-| Pruebas | JUnit 5, Mockito, Spring Boot Test, Spring Security Test |
-| CI | GitHub Actions |
+| Tecnología | Para qué | Por qué la elegí |
+| --- | --- | --- |
+| **Java 21 + Spring Boot 4.1.1** | La API y la lógica | Muchas ofertas de backend piden Java y Spring, y Spring resuelve seguridad, datos y validación con piezas que se integran entre sí. |
+| **Spring Data JPA** | Hablar con la base | Las consultas comunes salen del nombre del método y las especiales se escriben aparte. |
+| **PostgreSQL 18** | Los datos | Base relacional gratuita, la misma que uso en mis otros proyectos. En producción está en Neon. |
+| **Flyway** | Crear y cambiar las tablas | Cada cambio es una migración numerada (V1 a V5) que queda en el repositorio, igual en mi equipo y en el servidor. |
+| **Spring Security** | Sesiones, roles y CSRF | Protege cada ruta por rol y trae CSRF y BCrypt sin escribirlos yo. |
+| **springdoc + Swagger UI** | Documentar la API | Genera la documentación desde los controladores, así no se desactualiza. |
+| **HTML, CSS y JavaScript sin frameworks** | Las pantallas | Quería concentrarme en el backend y entender bien cómo el navegador llama a la API. |
+| **JUnit 5, Mockito y Spring Boot Test** | Pruebas | Mockito prueba los servicios sin base; las pruebas de integración usan PostgreSQL de verdad. |
+| **GitHub Actions** | Correr las pruebas en cada cambio | Gratis, con su propio PostgreSQL 18. |
+| **Docker + Render + Neon** | Publicarlo | Planes gratis; el Dockerfile ajusta la memoria de Java a los 512 MB de Render. |
 
-## 🧱 Arquitectura
+## Cómo está organizado
 
-El código está organizado **por módulo de negocio** (estudiante, docente, grupo, matrícula, calificación, evaluación, reporte, usuario, portal...). Cada módulo sigue la misma estructura:
+El código está agrupado **por módulo** (estudiante, docente, grupo, matrícula, calificación, evaluación, reporte, usuario, portal…). Cada módulo tiene la misma forma:
 
-`Controller` (API REST) → `Service` (lógica y reglas de negocio) → `Repository` (JPA) → `Entity`, con `Request` / `Response` como objetos de transferencia.
+`Controller` (recibe y responde) → `Service` (reglas de negocio) → `Repository` (JPA) → `Entity`, con objetos `Request` / `Response` para lo que entra y sale.
 
 ```text
 UniGest/
-├── .github/workflows/tests.yml      # Integración continua
-├── docs/                            # Documentación técnica
-├── scripts/                         # Scripts de inicio y pruebas (PowerShell)
-├── src/
-│   ├── main/
-│   │   ├── java/com/unigest/        # API, lógica de negocio y seguridad
-│   │   └── resources/
-│   │       ├── db/migration/        # Migraciones Flyway V1–V5
-│   │       ├── static/panel/        # Panel administrativo
-│   │       ├── static/portal/       # Portales docente y estudiante
-│   │       └── application.yml
-│   └── test/java/com/unigest/       # Pruebas automatizadas
+├── .github/workflows/tests.yml      Integración continua
+├── docs/                            Documentación técnica
+├── scripts/                         Arranque y pruebas en Windows (PowerShell)
+├── src/main/java/com/unigest/       API, lógica y seguridad
+├── src/main/resources/
+│   ├── db/migration/                Migraciones Flyway V1–V5
+│   ├── static/panel/                Panel de administración
+│   ├── static/portal/               Portales docente y estudiante
+│   └── application.yml
+├── src/test/java/com/unigest/       Pruebas
 └── pom.xml
 ```
 
-## 🚀 Cómo ejecutarlo
+## Seguridad
 
-### Requisitos
+- Inicio de sesión con Spring Security y sesiones HTTP que vencen a los 30 minutos sin uso.
+- Tres roles: `ADMIN`, `DOCENTE` y `ESTUDIANTE`. Además de proteger la ruta, el servicio revisa que un docente solo vea sus grupos y un estudiante solo sus notas publicadas.
+- Contraseñas con BCrypt. Quien recibe una clave temporal debe cambiarla antes de ver datos académicos.
+- CSRF activado y cookies `HttpOnly` y `SameSite=Lax`. En la demo publicada, la cookie además es `Secure` (`SESSION_COOKIE_SECURE=true`) y todo va por HTTPS.
+- En local escucha solo en `127.0.0.1`; en Docker escucha en todas las interfaces para que Render pueda llegar.
+- Los errores no muestran mensajes internos ni trazas.
+- Swagger es público, pero no abre los datos: cada ruta sigue pidiendo sesión y rol. Se apaga con `API_DOCS=false`.
 
-- Java 21 (JDK)
-- PostgreSQL 18
-- Maven 3.9+ (o el que tengas instalado como `mvn`)
+## Correrlo en tu computador
 
-### 1. Clonar el proyecto
+Necesitas **Java 21**, **PostgreSQL 18** y **Maven 3.9+**.
 
 ```bash
 git clone https://github.com/stiven-triana-dev/UniGest.git
 cd UniGest
 ```
 
-### 2. Crear la base de datos
+Crea la base (`CREATE DATABASE unigest;`). Flyway crea las tablas y carga un catálogo de datos ficticios al arrancar.
 
-```sql
-CREATE DATABASE unigest;
-```
-
-Flyway crea las tablas y un catálogo de **datos ficticios** automáticamente al iniciar.
-
-### 3. Configurar la conexión (variables de entorno)
-
-La contraseña nunca va en el código: se lee de variables de entorno.
-
-**Linux / macOS**
+La conexión se lee de variables de entorno, nunca del código:
 
 ```bash
 export DB_URL="jdbc:postgresql://localhost:5432/unigest"
 export DB_USER="postgres"
 export DB_PASSWORD="tu_contraseña"
-```
-
-**Windows (PowerShell)**
-
-```powershell
-$env:DB_URL = "jdbc:postgresql://localhost:5432/unigest"
-$env:DB_USER = "postgres"
-$env:DB_PASSWORD = "tu_contraseña"
-```
-
-### 4. Crear el administrador inicial (solo en una base nueva)
-
-```bash
 export UNIGEST_ADMIN_EMAIL="admin@example.test"
 export UNIGEST_ADMIN_PASSWORD="una-clave-de-minimo-12-caracteres"
-```
-
-Solo se crea si aún no existe y nunca reemplaza la contraseña de un administrador existente.
-
-### 5. Iniciar
-
-```bash
 mvn spring-boot:run
 ```
 
-Luego abre:
+En PowerShell es igual, con `$env:DB_URL = "..."`. El administrador inicial solo se crea si no existe y nunca reemplaza la contraseña de uno existente. En Windows también están `scripts/Iniciar-UniGest.ps1` y `scripts/Probar-UniGest.ps1`, que piden la contraseña sin mostrarla.
 
-- **Panel administrativo:** http://localhost:8080/panel/index.html
-- **Portal docente y estudiante:** http://localhost:8080/portal/index.html
+Luego abre el panel en <http://localhost:8080/panel/index.html> y los portales en <http://localhost:8080/portal/index.html>.
 
-### Modo demo y Docker
+**Modo demo y Docker**
 
-- `UNIGEST_DEMO=true` carga datos ficticios al arrancar (`src/main/resources/demo/datos-demo.sql`) y crea las tres cuentas de prueba de la demo. **Vacía las tablas académicas**: úsalo solo en una base dedicada a la demo.
-- El `Dockerfile` compila con Maven y ejecuta con Java 21 limitando la memoria para el plan gratuito de Render (512 MB). Variables: `DB_URL` (formato `jdbc:postgresql://HOST/BASE?sslmode=require`), `DB_USER`, `DB_PASSWORD` y, para la demo, `UNIGEST_DEMO=true`.
+- `UNIGEST_DEMO=true` carga los datos de `src/main/resources/demo/datos-demo.sql` y crea las tres cuentas de prueba. **Vacía las tablas académicas**: úsalo solo en una base para la demo.
+- El `Dockerfile` compila con Maven y corre con Java 21. Variables: `DB_URL` (`jdbc:postgresql://HOST/BASE?sslmode=require`), `DB_USER`, `DB_PASSWORD` y, para la demo, `UNIGEST_DEMO=true`.
 
-> En Windows también puedes usar los scripts de `scripts/` (`Iniciar-UniGest.ps1` y `Probar-UniGest.ps1`), que piden la contraseña de forma segura.
-
-## 🧪 Pruebas
+## Pruebas
 
 ```bash
 mvn clean test
 ```
 
-Resultado verificado:
+**101 pruebas** con JUnit 5, Mockito y MockMvc: cálculo de notas, matrículas y cupos, servicios, **permisos por rol** (un estudiante recibe `403` en rutas de administración) e integración con PostgreSQL. GitHub Actions las corre en cada `push` y cada pull request.
 
-```text
-Tests run: 100, Failures: 0, Errors: 0, Skipped: 0
-BUILD SUCCESS
-```
+Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo publicada desde afuera, con Playwright y Postman, de lunes a viernes.
 
-Las pruebas cubren lógica de negocio (cálculo de notas, matrículas, cupos), servicios, **autorización por rol** (por ejemplo, un estudiante recibe `403` en rutas administrativas) y pruebas de integración con PostgreSQL. GitHub Actions las ejecuta en cada `push` y `pull request`.
+## Lo que aprendí
 
-## 🔐 Seguridad
+1. **Para qué sirve cada capa.** El controlador solo recibe y responde, la regla vive en el servicio y el repositorio habla con la base. Las reglas que más me costaron fueron las de las notas: un promedio solo es definitivo si todas las evaluaciones están completas, y nadie se puede matricular en un grupo lleno.
+2. **La base de datos también es código.** Con Flyway cada cambio es una migración numerada y, una vez aplicada, no se edita: Flyway compara cada archivo y la aplicación no arranca si alguno cambió.
+3. **Proteger la ruta no basta.** Dentro del servicio vuelvo a revisar a quién pertenece el dato, y las pruebas lo comprueban.
+4. **Pruebas que no dependen de lo que hay en la base.** Cada prueba de integración crea sus propios datos dentro de una transacción que se deshace al terminar.
+5. **Publicar gratis tiene sus reglas.** Hay que medir la memoria, el tiempo de arranque y las conexiones abiertas, porque el plan gratis no perdona.
+6. **Un dato escrito a mano en varios lugares se desactualiza.** La versión ahora sale de un solo sitio, el `pom.xml`.
+7. **Los scripts que editan muchos archivos deben filtrar por tipo.** Un script mío dañó una imagen por tratarla como texto.
 
-- Autenticación con Spring Security y sesiones HTTP.
-- Autorización por roles `ADMIN`, `DOCENTE` y `ESTUDIANTE`, con restricciones adicionales en los servicios (un docente solo ve sus grupos, un estudiante solo sus notas publicadas).
-- Contraseñas con **BCrypt**; las credenciales temporales deben cambiarse antes de consultar datos académicos.
-- Protección **CSRF** activada.
-- Cookies `HttpOnly` y `SameSite=Lax`; la sesión expira a los 30 minutos de inactividad.
-- Por defecto escucha solo en `127.0.0.1`.
-- Los errores no exponen mensajes internos ni trazas.
-- La documentación de la API (`/swagger-ui.html`) es pública, pero no abre los datos: cada ruta sigue exigiendo sesión y rol. Se desactiva con `API_DOCS=false`.
+## Problemas que tuve y cómo los resolví
 
-> **Nota:** esta versión está pensada para uso local y demostración. Para exponerla a internet haría falta HTTPS, `SESSION_COOKIE_SECURE=true`, gestión de secretos y un usuario de base de datos con privilegios mínimos.
+| Problema | Por qué pasaba | Cómo lo resolví |
+| --- | --- | --- |
+| Las primeras pruebas de integración eran frágiles. | Dependían de identificadores fijos en la base. | Cada prueba crea sus datos en una transacción que se deshace al terminar. |
+| Java se pasaba de los 512 MB del plan gratis de Render. | Java toma memoria según la máquina, no según el plan. | Limité la memoria en el `Dockerfile` (`MaxRAMPercentage`, `SerialGC`, pila más pequeña). |
+| Tardaba unos 16 segundos en arrancar con un solo núcleo. | Con poca CPU, Spring y el compilador de Java tardan mucho al inicio. | CDS, el compilador C1 y la inicialización perezosa de Spring: bajó a unos 4,5 segundos en mi prueba local con un núcleo. |
+| La base de Neon nunca se suspendía. | El pool de conexiones dejaba conexiones abiertas. | Configuré el pool para que cierre las conexiones que no se usan. |
+| La visita periódica de cron-job.org falló toda una mañana con «salida demasiado grande». | Mientras dormía, Render respondía su página de «despertando» en HTML. | Pedir la respuesta en JSON; así Render espera a que la aplicación arranque. |
+| El logo no se veía (lo encontró VisagQA). | Mi script para quitar comentarios abrió el PNG como texto y lo dañó: sus primeros bytes pasaron de `89 50 4E 47` a `EF BF BD`. | Lo recuperé del historial de git y revisé los archivos binarios de todos mis proyectos: era el único dañado. |
+| La demo pública decía «Entorno local de desarrollo» (lo encontró VisagQA). | Eran los textos iniciales y solo cambiaban cuando la página confirmaba el modo demo. | Arranca con textos neutros y solo dice «Entorno local» cuando de verdad lo es. |
+| Con una contraseña equivocada decía «La sesión no es válida o ha expirado» (lo encontró VisagQA). | Todos los errores 401 compartían ese mensaje. | En el inicio de sesión ahora dice «El correo o la contraseña no son correctos.». |
+| La ruta de estado decía versión 0.3.0, pero el proyecto va en la 0.11.0 (lo encontró VisagQA con Postman). | La versión estaba escrita a mano en cuatro lugares. | Se lee del `pom.xml` al compilar con `build-info` de Spring Boot, y una prueba lo verifica. |
 
-## Lo que aprendí con este proyecto
+## Lo que falta
 
-UniGest fue mi primer proyecto serio con Java y Spring Boot. Lo armé por capas (controlador, servicio, repositorio) y con eso entendí para qué sirve cada una: el controlador solo recibe y responde, la regla de negocio vive en el servicio y el repositorio habla con PostgreSQL. Las reglas que más trabajo me dieron fueron las de las notas: un promedio solo es definitivo si todas las evaluaciones están completas, y nadie puede matricularse en un grupo lleno.
+- `docker-compose` para levantar la aplicación y PostgreSQL con un solo comando.
+- Paginación y filtros en los listados.
 
-Flyway me enseñó a tratar la base de datos como código: cada cambio es una migración numerada (de V1 a V5) y, una vez aplicada, no se vuelve a editar, porque Flyway compara cada archivo y la aplicación no arranca si alguno cambió.
+## Autor
 
-En seguridad usé Spring Security con sesiones, contraseñas con BCrypt y tres roles. Aprendí que no basta con proteger la ruta: dentro del servicio también verifico que un docente solo vea sus grupos y un estudiante solo sus notas publicadas. Las pruebas de autorización comprueban, por ejemplo, que un estudiante recibe 403 en las rutas de administración.
-
-Las primeras pruebas de integración dependían de identificadores fijos en la base, lo que las hacía frágiles. Las cambié para que cada prueba cree sus propios datos dentro de una transacción que se deshace al terminar. Hoy son 101 pruebas con JUnit, Mockito y MockMvc, y GitHub Actions las corre con un PostgreSQL real en cada cambio.
-
-Publicarlo gratis en Render trajo sus propios problemas. Tuve que limitar la memoria de Java en el Dockerfile para no pasarme de los 512 MB del plan. Con tan poca CPU tardaba mucho en arrancar; con CDS, el compilador C1 y la inicialización perezosa de Spring bajó de 16 a unos 4,5 segundos en una prueba local con un solo núcleo. La base de Neon no se suspendía nunca porque el pool de conexiones dejaba conexiones abiertas; las configuré para que se cierren cuando no se usan.
-
-Para que la demo no tarde en abrir, programé una visita periódica con cron-job.org. Falló toda una mañana con «salida demasiado grande»: mientras dormía, Render devolvía su página de «despertando» en HTML. Lo resolví pidiendo la respuesta en JSON, y así Render espera a que la aplicación arranque.
-
-También aprendí cosas pequeñas pero reales: normalizar los saltos de línea entre Windows y Linux con `.gitattributes`, no dejar rutas de mi computador en los scripts, no publicar versiones viejas del JavaScript en `static/`, y hacer que la demo pública reinicie sus datos en cada arranque para que nadie pueda dañarla.
-
-Después hice VisagQA, un repositorio con pruebas de punta a punta que usan la demo como lo haría una persona, y encontraron tres errores. El logo no se veía: cuando quité los comentarios del código con un script, el script abrió también el PNG como si fuera texto y lo guardó dañado (los primeros bytes pasaron de `89 50 4E 47` a `EF BF BD`). Lo recuperé de una versión anterior del historial de git y revisé los archivos binarios de todos mis proyectos: era el único dañado. Aprendí que cualquier script que edite archivos en masa debe filtrar por extensión y nunca tocar imágenes. El segundo error: la pantalla de entrada mostraba «Entorno local de desarrollo» y el panel «Datos del servidor local» en la demo pública, porque esos eran los textos iniciales y solo cambiaban cuando la página confirmaba el modo demo; ahora arrancan con textos neutros y solo dicen «Entorno local» cuando de verdad lo es. El tercero: con una contraseña equivocada, la pantalla decía «La sesión no es válida o ha expirado», porque todos los errores 401 compartían ese mensaje; en el inicio de sesión ahora dice «El correo o la contraseña no son correctos.». Más tarde, probando la API con Postman, VisagQA encontró un cuarto error: la ruta de estado decía versión «0.3.0» mientras el proyecto va en la 0.11.0, porque la versión estaba escrita a mano en cuatro lugares y una se quedó atrás. Ahora la versión del estado y de la documentación se lee del `pom.xml` al compilar (con `build-info` de Spring Boot) y una prueba verifica que coincidan.
-
-## 🗺️ Próximas mejoras
-
-- [x] Documentación de la API con OpenAPI/Swagger
-- [ ] `docker-compose` para levantar la aplicación y PostgreSQL con un solo comando
-- [ ] Paginación y filtros en los listados
-- [x] Despliegue en línea con HTTPS (Render + Neon, con Docker)
-
-## 👤 Autor
-
-**Stiven** — Estudiante de Ingeniería de Sistemas · San Gil, Colombia  
-[GitHub](https://github.com/stiven-triana-dev) · [VisagShop](https://github.com/stiven-triana-dev/VisagShop)
+**Stiven** — Estudiante de Ingeniería de Sistemas · San Gil, Colombia
+[GitHub](https://github.com/stiven-triana-dev) · [Portafolio](https://stiven-triana-dev.github.io)
