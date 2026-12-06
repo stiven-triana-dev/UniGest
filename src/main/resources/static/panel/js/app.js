@@ -13,7 +13,9 @@
     enrollmentGroup: '', enrollmentStatus: '',
     page: 0, size: 10, seq: 0, enrollmentSeq: 0,
     search: '', program: '', teacherSearch: '',
-    groupSearch: '', groupStatus: '', subjectSearch: '',
+    groupSearch: '', groupStatus: '', groupPeriod: '', subjectSearch: '',
+    teacherPg: 0, groupPg: 0, teacherData: null, groupData: null,
+    teacherSeq: 0, groupSeq: 0,
     editing: null, teacherEditing: null, groupEditing: null,
     gradeGroup: '', gradeEvaluation: '', evaluations: [], grades: [], finals: [],
     evalEditing: null, gradeMatricula: null, gradeSeq: 0, evalSeq: 0,
@@ -166,7 +168,8 @@
       ok:false, csrf:null, programs:[], subjects:[], teachers:[],
       groups:[], periods:[], students:null, total:null, enrollments:[],
       page:0, search:'', program:'', teacherSearch:'', groupSearch:'',
-      groupStatus:'', subjectSearch:'', enrollmentGroup:'',
+      groupStatus:'', groupPeriod:'', subjectSearch:'',
+      teacherPg:0, groupPg:0, teacherData:null, groupData:null, enrollmentGroup:'',
       enrollmentStatus:'', editing:null, teacherEditing:null, groupEditing:null,
       gradeGroup:'', gradeEvaluation:'', evaluations:[], grades:[], finals:[],
       evalEditing:null, gradeMatricula:null,
@@ -188,7 +191,7 @@
     formError('login-error');
 
     ['student-search','teacher-search','group-search',
-      'group-status-filter','student-program-filter',
+      'group-status-filter','group-period-filter','student-program-filter',
       'enrollment-group-filter','enrollment-status-filter',
       'subject-search'].forEach(id => $(id).value = '');
 
@@ -579,21 +582,54 @@
     }
   }
 
+  function pager(prefix, p, page) {
+    set(`${prefix}-page-indicator`,
+      `Página ${(p?.number ?? page)+1} de ${Math.max(1,p?.totalPages || 1)}`);
+    $(`${prefix}-prev`).disabled = !p || p.first;
+    $(`${prefix}-next`).disabled = !p || p.last;
+  }
+
   async function teachers() {
     if (!s.ok) return;
     $('teachers-body').innerHTML = empty(5,'Consultando docentes...');
 
     try {
-      const data = await api('/docentes');
+      const [all] = await Promise.all([allPages('/docentes'), teacherPage()]);
       if (!s.ok) return;
-      s.teachers = Array.isArray(data) ? data : [];
-      renderTeachers();
+      s.teachers = all;
     } catch(e) {
       s.teachers = [];
-      renderTeachers();
       flash(errorText(e,'No se pudieron consultar docentes'));
       if (e.status === 401) reset();
     }
+    teacherStats();
+    renderTeachers();
+  }
+
+  async function teacherPage() {
+    if (!s.ok) return;
+    const seq = ++s.teacherSeq;
+    const params = new URLSearchParams({
+      pagina:s.teacherPg, tamano:s.size, buscar:s.teacherSearch
+    });
+
+    let data = null;
+    try {
+      data = await api(`/docentes?${params}`);
+    } catch(e) {
+      if (seq !== s.teacherSeq) return;
+      flash(errorText(e,'No se pudieron consultar docentes'));
+      if (e.status === 401) { reset(); return; }
+    }
+    if (seq !== s.teacherSeq || !s.ok) return;
+
+    if (data && !data.content.length && s.teacherPg > 0 && data.totalPages > 0) {
+      s.teacherPg = data.totalPages - 1;
+      return teacherPage();
+    }
+
+    s.teacherData = data;
+    renderTeachers();
   }
 
   function teacherStats() {
@@ -603,12 +639,13 @@
   }
 
   function renderTeachers() {
-    const rows = s.teachers.filter(x => match(s.teacherSearch,
-      x.nombres,x.apellidos,x.correo,x.codigo,x.documento));
+    const p = s.teacherData;
+    const rows = p?.content || [];
 
     teacherStats();
     set('teachers-count',
-      `${rows.length} de ${s.teachers.length} docentes activos`);
+      `${p?.totalElements ?? 0} de ${s.teachers.length} docentes activos`);
+    pager('teacher', p, s.teacherPg);
 
     $('teachers-body').innerHTML = rows.length ? rows.map(x => `
       <tr>
@@ -630,7 +667,7 @@
             data-teacher-disable="${Number(x.id)}">Desactivar</button>
         </div></td>
       </tr>`).join('')
-      : empty(5,'No hay docentes activos.');
+      : empty(5,s.teacherSearch ? 'No se encontraron docentes.' : 'No hay docentes activos.');
   }
 
   function openTeacherModal(teacher = null) {
@@ -715,17 +752,56 @@
     $('groups-body').innerHTML = empty(7,'Consultando grupos...');
 
     try {
-      const data = await api('/grupos');
+      const [all,periods] = await Promise.all([
+        allPages('/grupos'), api('/periodos'), groupPage()
+      ]);
       if (!s.ok) return;
-      s.groups = Array.isArray(data) ? data : data.content || [];
-      renderGroups();
+      s.groups = all;
+      s.periods = periods;
+      updateGroupPeriodFilter();
       if (s.view === 'matriculas') updateEnrollmentGroupOptions();
     } catch(e) {
       s.groups = [];
-      renderGroups();
       flash(errorText(e,'No se pudieron consultar los grupos'));
       if (e.status === 401) reset();
     }
+    renderGroups();
+  }
+
+  function updateGroupPeriodFilter() {
+    const current = s.groupPeriod;
+    selectOptions('group-period-filter',s.periods.map(p => ({
+      id:p.id,label:p.nombre
+    })),'Todos los períodos');
+    if (s.periods.some(p => String(p.id) === current))
+      $('group-period-filter').value = current;
+  }
+
+  async function groupPage() {
+    if (!s.ok) return;
+    const seq = ++s.groupSeq;
+    const params = new URLSearchParams({
+      pagina:s.groupPg, tamano:s.size, buscar:s.groupSearch, estado:s.groupStatus
+    });
+    if (s.groupPeriod) params.set('periodoId',s.groupPeriod);
+
+    let data = null;
+    try {
+      data = await api(`/grupos?${params}`);
+    } catch(e) {
+      if (seq !== s.groupSeq) return;
+      flash(errorText(e,'No se pudieron consultar los grupos'));
+      if (e.status === 401) { reset(); return; }
+    }
+    if (seq !== s.groupSeq || !s.ok) return;
+
+    if (data && !data.content.length && s.groupPg > 0 && data.totalPages > 0) {
+      s.groupPg = data.totalPages - 1;
+      return groupPage();
+    }
+
+    s.groupData = data;
+    renderGroups();
   }
 
   function groupStats() {
@@ -782,14 +858,13 @@
   }
 
   function renderGroups() {
-    const rows = s.groups.filter(x =>
-      (!s.groupStatus || x.estado === s.groupStatus) &&
-      match(s.groupSearch,x.codigo,x.asignaturaNombre,
-        x.docenteNombre,x.periodoNombre));
+    const p = s.groupData;
+    const rows = p?.content || [];
 
     groupStats();
     set('groups-count',
-      `${rows.length} de ${s.groups.length} grupos académicos`);
+      `${p?.totalElements ?? 0} de ${s.groups.length} grupos académicos`);
+    pager('group', p, s.groupPg);
 
     $('groups-body').innerHTML = rows.length ? rows.map(x => {
       const id = Number(x.id);
@@ -834,7 +909,7 @@
 
     try {
       const [subjects,docentes,periods] = await Promise.all([
-        api('/asignaturas'),api('/docentes'),api('/periodos')
+        api('/asignaturas'),allPages('/docentes'),api('/periodos')
       ]);
       if (!s.ok) return;
 
@@ -960,10 +1035,10 @@
     if (!s.ok) return;
 
     try {
-      const data = await api('/grupos');
+      const data = await allPages('/grupos');
       if (!s.ok) return;
 
-      s.groups = Array.isArray(data) ? data : data.content || [];
+      s.groups = data;
       renderGroups();
       updateEnrollmentGroupOptions();
       await loadEnrollments();
@@ -1054,25 +1129,29 @@
     }).join('') : empty(7,'No hay matrículas con los filtros seleccionados.');
   }
 
-  async function activeStudents() {
+  async function allPages(path) {
     const result = [];
     let page = 0;
     let totalPages = 1;
 
     do {
-      const data = await api(`/estudiantes?pagina=${page}&tamano=50`);
+      const data = await api(`${path}?pagina=${page}&tamano=50`);
       if (!Array.isArray(data.content))
-        throw new Error('Respuesta de estudiantes no válida.');
+        throw new Error('Respuesta paginada no válida.');
 
       result.push(...data.content);
       totalPages = Number(data.totalPages ?? 1);
       page++;
 
       if (page > 200)
-        throw new Error('Demasiadas páginas de estudiantes.');
+        throw new Error('Demasiadas páginas en la consulta.');
     } while (page < totalPages);
 
     return result;
+  }
+
+  function activeStudents() {
+    return allPages('/estudiantes');
   }
 
   async function openEnrollmentModal() {
@@ -1083,12 +1162,11 @@
 
     try {
       const [estudiantes,groupsData] = await Promise.all([
-        activeStudents(),api('/grupos')
+        activeStudents(),allPages('/grupos')
       ]);
       if (!s.ok) return;
 
-      s.groups = Array.isArray(groupsData)
-        ? groupsData : groupsData.content || [];
+      s.groups = groupsData;
       updateEnrollmentGroupOptions();
 
       const openGroups = s.groups.filter(g => g.estado === 'ABIERTO');
@@ -1173,10 +1251,10 @@
 
   async function loadEvaluationGroups() {
     try {
-      const data = await api('/grupos');
+      const data = await allPages('/grupos');
       if (!s.ok) return;
 
-      s.groups = Array.isArray(data) ? data : data.content || [];
+      s.groups = data;
       renderGroups();
 
       const previous = s.gradeGroup ||
@@ -1516,7 +1594,7 @@
   async function loadReportOptions() {
     if (!s.ok) return;
     try {
-      const [grupos, periodos] = await Promise.all([api('/grupos'), api('/periodos')]);
+      const [grupos, periodos] = await Promise.all([allPages('/grupos'), api('/periodos')]);
       if (!s.ok || s.view !== 'reportes') return;
 
       const gruposList = Array.isArray(grupos) ? grupos : grupos.content || [];
@@ -1957,19 +2035,53 @@
       }
     });
 
+    let teacherTimer;
+    let groupTimer;
+
     on('teacher-search','input',() => {
-      s.teacherSearch = $('teacher-search').value.trim();
-      renderTeachers();
+      clearTimeout(teacherTimer);
+      teacherTimer = setTimeout(() => {
+        s.teacherSearch = $('teacher-search').value.trim();
+        s.teacherPg = 0;
+        teacherPage();
+      },300);
+    });
+
+    on('teacher-prev','click',() => {
+      if (s.teacherPg > 0) { s.teacherPg--; teacherPage(); }
+    });
+
+    on('teacher-next','click',() => {
+      if (s.teacherData && !s.teacherData.last) { s.teacherPg++; teacherPage(); }
     });
 
     on('group-search','input',() => {
-      s.groupSearch = $('group-search').value.trim();
-      renderGroups();
+      clearTimeout(groupTimer);
+      groupTimer = setTimeout(() => {
+        s.groupSearch = $('group-search').value.trim();
+        s.groupPg = 0;
+        groupPage();
+      },300);
     });
 
     on('group-status-filter','change',() => {
       s.groupStatus = $('group-status-filter').value;
-      renderGroups();
+      s.groupPg = 0;
+      groupPage();
+    });
+
+    on('group-period-filter','change',() => {
+      s.groupPeriod = $('group-period-filter').value;
+      s.groupPg = 0;
+      groupPage();
+    });
+
+    on('group-prev','click',() => {
+      if (s.groupPg > 0) { s.groupPg--; groupPage(); }
+    });
+
+    on('group-next','click',() => {
+      if (s.groupData && !s.groupData.last) { s.groupPg++; groupPage(); }
     });
 
     on('enrollment-group-filter','change',() => {

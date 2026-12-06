@@ -11,7 +11,7 @@ UniGest es una aplicación web para manejar la parte académica de una universid
 
 La hice para aprender Java y Spring Boot con un problema que conozco de cerca como estudiante: cómo se calculan las notas, quién puede verlas y cuándo.
 
-**Versión** `0.11.0` · **101 pruebas** · **CI** con GitHub Actions, Java 21 y PostgreSQL 18
+**Versión** `0.11.0` · **117 pruebas** · **CI** con GitHub Actions, Java 21 y PostgreSQL 18
 
 ## Pruébalo
 
@@ -47,7 +47,7 @@ La API está documentada en [Swagger](https://unigest-d9zx.onrender.com/swagger-
 | **Docente** | Ve sus grupos, crea y publica evaluaciones, registra notas y ve los resultados. |
 | **Estudiante** | Ve sus periodos, asignaturas, notas publicadas y boletines, y puede imprimir o guardar el boletín en PDF. |
 
-También calcula la nota definitiva y, en materias que siguen en curso, la nota que le falta al estudiante para aprobar. Guarda el historial de correcciones de cada nota, desactiva cuentas sin borrarlas y exporta reportes a CSV.
+También calcula la nota definitiva y, en materias que siguen en curso, la nota que le falta al estudiante para aprobar. Guarda el historial de correcciones de cada nota, desactiva cuentas sin borrarlas y exporta reportes a CSV. Los listados de estudiantes, docentes y grupos llegan por páginas desde la API, con buscador y filtros (programa, período y estado del grupo).
 
 ## Tecnologías y por qué
 
@@ -61,6 +61,7 @@ También calcula la nota definitiva y, en materias que siguen en curso, la nota 
 | **springdoc + Swagger UI** | Documentar la API | Genera la documentación desde los controladores, así no se desactualiza. |
 | **HTML, CSS y JavaScript sin frameworks** | Las pantallas | Quería concentrarme en el backend y entender bien cómo el navegador llama a la API. |
 | **JUnit 5, Mockito y Spring Boot Test** | Pruebas | Mockito prueba los servicios sin base; las pruebas de integración usan PostgreSQL de verdad. |
+| **Docker Compose** | Levantar la base y la aplicación juntas | Con un solo comando se tiene todo corriendo, sin instalar Java ni PostgreSQL. |
 | **GitHub Actions** | Correr las pruebas en cada cambio | Gratis, con su propio PostgreSQL 18. |
 | **Docker + Render + Neon** | Publicarlo | Planes gratis; el Dockerfile ajusta la memoria de Java a los 512 MB de Render. |
 
@@ -97,6 +98,18 @@ UniGest/
 
 ## Correrlo en tu computador
 
+**Con Docker, un solo comando**
+
+```bash
+git clone https://github.com/stiven-triana-dev/UniGest.git
+cd UniGest
+docker compose up --build
+```
+
+Levanta PostgreSQL 18 y UniGest en modo demo. Abre <http://localhost:8080/panel/index.html> y entra con las cuentas de prueba. La contraseña de la base que está en `docker-compose.yml` solo sirve dentro de tu equipo. `docker compose down -v` lo apaga y borra la base.
+
+**Sin Docker**
+
 Necesitas **Java 21**, **PostgreSQL 18** y **Maven 3.9+**.
 
 ```bash
@@ -132,7 +145,9 @@ Luego abre el panel en <http://localhost:8080/panel/index.html> y los portales e
 mvn clean test
 ```
 
-**101 pruebas** con JUnit 5, Mockito y MockMvc: cálculo de notas, matrículas y cupos, servicios, **permisos por rol** (un estudiante recibe `403` en rutas de administración) e integración con PostgreSQL. GitHub Actions las corre en cada `push` y cada pull request.
+**117 pruebas** con JUnit 5, Mockito y MockMvc: cálculo de notas, matrículas y cupos, servicios, **permisos por rol** (un estudiante recibe `403` en rutas de administración), páginas y filtros de los listados (un tamaño de página de 51 o un estado que no existe reciben `400`) e integración con PostgreSQL. GitHub Actions las corre en cada `push` y cada pull request.
+
+En el mismo flujo, un segundo trabajo levanta todo con `docker compose`, espera a que la API responda, entra con la cuenta de administración de la demo y pide una página de docentes.
 
 Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo publicada desde afuera, con Playwright y Postman, de lunes a viernes.
 
@@ -145,6 +160,7 @@ Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo 
 5. **Publicar gratis tiene sus reglas.** Hay que medir la memoria, el tiempo de arranque y las conexiones abiertas, porque el plan gratis no perdona.
 6. **Un dato escrito a mano en varios lugares se desactualiza.** La versión ahora sale de un solo sitio, el `pom.xml`.
 7. **Los scripts que editan muchos archivos deben filtrar por tipo.** Un script mío dañó una imagen por tratarla como texto.
+8. **Paginar no es solo cortar la lista.** Si traigo los datos relacionados en la misma consulta (`join fetch`), tengo que escribir aparte la consulta que cuenta el total. Y para los filtros opcionales de texto uso `''` en vez de `null`, porque PostgreSQL no sabe de qué tipo es un `null` dentro de la consulta.
 
 ## Problemas que tuve y cómo los resolví
 
@@ -159,11 +175,9 @@ Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo 
 | La demo pública decía «Entorno local de desarrollo» (lo encontró VisagQA). | Eran los textos iniciales y solo cambiaban cuando la página confirmaba el modo demo. | Arranca con textos neutros y solo dice «Entorno local» cuando de verdad lo es. |
 | Con una contraseña equivocada decía «La sesión no es válida o ha expirado» (lo encontró VisagQA). | Todos los errores 401 compartían ese mensaje. | En el inicio de sesión ahora dice «El correo o la contraseña no son correctos.». |
 | La ruta de estado decía versión 0.3.0, pero el proyecto va en la 0.11.0 (lo encontró VisagQA con Postman). | La versión estaba escrita a mano en cuatro lugares. | Se lee del `pom.xml` al compilar con `build-info` de Spring Boot, y una prueba lo verifica. |
-
-## Lo que falta
-
-- `docker-compose` para levantar la aplicación y PostgreSQL con un solo comando.
-- Paginación y filtros en los listados.
+| Al paginar docentes y grupos, las listas para elegir docente o grupo (al crear un grupo, matricular o ver reportes) se habrían quedado con solo 10. | Usaban la misma ruta que la tabla. | Una función del panel recorre todas las páginas de 50 en 50 para esas listas; la tabla sí pide una página a la vez. |
+| Mi prueba de integración falló con «column "id" does not exist». | La tabla `docentes` usa `usuario_id` como llave, no una columna `id`. | La prueba usa el id del usuario, igual que el resto del sistema. |
+| La comprobación de Docker que escribí pedía `/panel/` y recibía `404`. | Spring sirve `index.html` solo si se pide el archivo. | La comprobación pide `/panel/index.html`, como los enlaces del README. |
 
 ## Autor
 

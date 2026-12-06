@@ -8,6 +8,7 @@ import com.unigest.periodo.Periodo;
 import com.unigest.periodo.PeriodoRepository;
 import com.unigest.usuario.Usuario;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -299,5 +302,33 @@ class GrupoServiceTest {
         );
 
         verify(grupo, never()).cambiarEstado(anyString());
+    }
+
+    @Test
+    void listarNormalizaBusquedaYEstado() {
+        when(grupos.buscar(eq("prog"), eq(3L), eq("ABIERTO"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        assertTrue(servicio.listar(" PROG ", 3L, " abierto ", 0, 10).isEmpty());
+
+        verify(grupos).buscar(eq("prog"), eq(3L), eq("ABIERTO"), any(Pageable.class));
+    }
+
+    @Test
+    void listarSinFiltrosUsaValoresVacios() {
+        when(grupos.buscar(eq(""), isNull(), eq(""), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        assertTrue(servicio.listar(null, null, null, 0, 10).isEmpty());
+    }
+
+    @Test
+    void listarRechazaEstadoDesconocido() {
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class,
+                () -> servicio.listar("", null, "PERDIDO", 0, 10));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verifyNoInteractions(grupos);
     }
 }

@@ -4,11 +4,11 @@ import com.unigest.docente.DocenteController;
 import com.unigest.docente.DocenteService;
 import com.unigest.usuario.UsuarioRepository;
 
-import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -52,13 +52,45 @@ class DocenteAutorizacionTest {
 
     @Test
     void administradorPuedeConsultarDocentes() throws Exception {
-        when(docenteService.listar()).thenReturn(List.of());
+        when(docenteService.listar("ana", 1, 20)).thenReturn(Page.empty());
 
         mockMvc.perform(get(RUTA)
+                .param("buscar", "ana")
+                .param("pagina", "1")
+                .param("tamano", "20")
                 .with(user("admin@unigest.local").roles("ADMIN")))
                 .andExpect(status().isOk());
 
-        verify(docenteService).listar();
+        verify(docenteService).listar("ana", 1, 20);
+    }
+
+    @Test
+    void estudianteNoPuedeConsultarDocentes() throws Exception {
+        mockMvc.perform(get(RUTA)
+                .with(user("estudiante@unigest.local").roles("ESTUDIANTE")))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(docenteService);
+    }
+
+    @Test
+    void tamanoDePaginaFueraDeRangoEsRechazado() throws Exception {
+        mockMvc.perform(get(RUTA)
+                .param("tamano", "51")
+                .with(user("admin@unigest.local").roles("ADMIN")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(docenteService);
+    }
+
+    @Test
+    void paginaNegativaEsRechazada() throws Exception {
+        mockMvc.perform(get(RUTA)
+                .param("pagina", "-1")
+                .with(user("admin@unigest.local").roles("ADMIN")))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(docenteService);
     }
 
     @Test

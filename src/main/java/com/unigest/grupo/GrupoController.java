@@ -1,7 +1,11 @@
 package com.unigest.grupo;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Positive;
+
+import org.springframework.data.domain.Page;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -10,7 +14,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -26,8 +29,13 @@ public class GrupoController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public List<GrupoResponse> listar() {
-        return servicio.listar();
+    public Page<GrupoResponse> listar(
+            @RequestParam(defaultValue = "") String buscar,
+            @RequestParam(required = false) @Positive Long periodoId,
+            @RequestParam(defaultValue = "") String estado,
+            @RequestParam(defaultValue = "0") @Min(0) int pagina,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int tamano) {
+        return servicio.listar(buscar, periodoId, estado, pagina, tamano);
     }
 
     @GetMapping("/{id}")

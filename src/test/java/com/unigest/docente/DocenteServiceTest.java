@@ -11,6 +11,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -159,18 +162,23 @@ class DocenteServiceTest {
     }
 
     @Test
-    void listaSolamenteDocentesActivos() {
-        Docente activo = docente();
-        Docente inactivo = docente();
+    void buscarNormalizaTextoYAplicaPaginacion() {
+        when(docentes.buscarActivos(eq("ana"), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(docente())));
 
-        inactivo.getUsuario().desactivar();
+        var resultado = servicio.listar("  ANA ", 2, 15);
 
-        when(docentes.findAll(any(Sort.class)))
-                .thenReturn(List.of(activo, inactivo));
+        assertEquals(1, resultado.getContent().size());
+        assertEquals("DOC-01", resultado.getContent().get(0).codigo());
 
-        List<DocenteResponse> resultado = servicio.listar();
+        verify(docentes).buscarActivos(eq("ana"), eq(PageRequest.of(2, 15, Sort.by("id").ascending())));
+    }
 
-        assertEquals(1, resultado.size());
-        assertEquals("DOC-01", resultado.get(0).codigo());
+    @Test
+    void busquedaNulaSeTrataComoVacia() {
+        when(docentes.buscarActivos(eq(""), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of()));
+
+        assertTrue(servicio.listar(null, 0, 10).isEmpty());
     }
 }

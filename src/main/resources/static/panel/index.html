@@ -196,7 +196,13 @@
               <tbody id="teachers-body"><tr><td colspan="5" class="empty-table">Inicia sesión para ver docentes.</td></tr></tbody>
             </table>
           </div>
-          <div class="table-footer"><span id="teachers-count">0 docentes activos</span></div>
+          <div class="table-footer"><span id="teachers-count">0 docentes activos</span>
+            <div class="pagination">
+              <button class="button button-outline button-small" id="teacher-prev">← Anterior</button>
+              <span id="teacher-page-indicator">Página 1 de 1</span>
+              <button class="button button-outline button-small" id="teacher-next">Siguiente →</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -231,6 +237,9 @@
                 <option value="CERRADO">Cerrado</option>
               </select>
             </label>
+            <label class="filter-field"><span>Período</span>
+              <select id="group-period-filter"><option value="">Todos los períodos</option></select>
+            </label>
           </div>
           <div class="table-scroller">
             <table class="data-table groups-table">
@@ -238,7 +247,13 @@
               <tbody id="groups-body"><tr><td colspan="7" class="empty-table">Inicia sesión para consultar los grupos.</td></tr></tbody>
             </table>
           </div>
-          <div class="table-footer"><span id="groups-count">0 grupos académicos</span></div>
+          <div class="table-footer"><span id="groups-count">0 grupos académicos</span>
+            <div class="pagination">
+              <button class="button button-outline button-small" id="group-prev">← Anterior</button>
+              <span id="group-page-indicator">Página 1 de 1</span>
+              <button class="button button-outline button-small" id="group-next">Siguiente →</button>
+            </div>
+          </div>
         </div>
       </section>
 

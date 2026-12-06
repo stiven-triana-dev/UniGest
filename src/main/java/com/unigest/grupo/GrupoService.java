@@ -8,9 +8,11 @@ import com.unigest.periodo.Periodo;
 import com.unigest.periodo.PeriodoRepository;
 import com.unigest.usuario.Usuario;
 
-import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class GrupoService {
+
+    private static final Set<String> ESTADOS = Set.of("BORRADOR", "ABIERTO", "CERRADO");
 
     private final GrupoRepository grupos;
     private final AsignaturaRepository asignaturas;
@@ -38,11 +42,28 @@ public class GrupoService {
     }
 
     @Transactional(readOnly = true)
-    public List<GrupoResponse> listar() {
-        return grupos.findAll()
-                .stream()
-                .map(this::convertir)
-                .toList();
+    public Page<GrupoResponse> listar(
+            String busqueda,
+            Long periodoId,
+            String estado,
+            int pagina,
+            int tamano) {
+
+        var texto = busqueda == null ? "" : busqueda.trim().toLowerCase(Locale.ROOT);
+        var filtroEstado = estado == null ? "" : estado.trim().toUpperCase(Locale.ROOT);
+
+        if (!filtroEstado.isEmpty() && !ESTADOS.contains(filtroEstado)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El estado debe ser BORRADOR, ABIERTO o CERRADO");
+        }
+
+        return grupos.buscar(
+                        texto,
+                        periodoId,
+                        filtroEstado,
+                        PageRequest.of(pagina, tamano, Sort.by("id").ascending()))
+                .map(this::convertir);
     }
 
     @Transactional(readOnly = true)
@@ -144,9 +165,7 @@ public class GrupoService {
 
         String estado = normalizarCodigo(nuevoEstado);
 
-        if (!estado.equals("BORRADOR")
-                && !estado.equals("ABIERTO")
-                && !estado.equals("CERRADO")) {
+        if (!ESTADOS.contains(estado)) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,

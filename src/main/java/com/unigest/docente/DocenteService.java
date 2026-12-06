@@ -6,10 +6,11 @@ import com.unigest.usuario.Usuario;
 import com.unigest.usuario.UsuarioRepository;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -42,12 +43,10 @@ public class DocenteService {
     }
 
     @Transactional(readOnly = true)
-    public List<DocenteResponse> listar() {
-        return docentes.findAll(Sort.by("id").ascending())
-                .stream()
-                .filter(d -> d.getUsuario().isActivo())
-                .map(this::convertir)
-                .toList();
+    public Page<DocenteResponse> listar(String busqueda, int pagina, int tamano) {
+        var texto = busqueda == null ? "" : busqueda.trim().toLowerCase(Locale.ROOT);
+        return docentes.buscarActivos(texto, PageRequest.of(pagina, tamano, Sort.by("id").ascending()))
+                .map(this::convertir);
     }
 
     @Transactional(readOnly = true)

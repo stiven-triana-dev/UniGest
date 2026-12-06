@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: unigest
+      POSTGRES_USER: unigest
+      POSTGRES_PASSWORD: solo_local_unigest
+    volumes:
+      - datos:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U unigest -d unigest"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/unigest
+      DB_USER: unigest
+      DB_PASSWORD: solo_local_unigest
+      UNIGEST_DEMO: "true"
+      SESSION_COOKIE_SECURE: "false"
+    ports:
+      - "8080:8080"
+
+volumes:
+  datos:

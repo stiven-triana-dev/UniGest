@@ -35,3 +35,31 @@ jobs:
           cache: maven
       - name: Pruebas
         run: mvn -B clean test
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Levantar UniGest y PostgreSQL
+        run: docker compose up -d --build
+      - name: Esperar a que la API responda
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/api/v1/estado; then exit 0; fi
+            sleep 5
+          done
+          docker compose logs app
+          exit 1
+      - name: Entrar como administrador y pedir una página de docentes
+        run: |
+          curl -fsS http://localhost:8080/panel/index.html -o /dev/null
+          DEMO=$(curl -fsS http://localhost:8080/api/v1/demo)
+          echo "$DEMO" | jq -e '.activo == true'
+          CORREO=$(echo "$DEMO" | jq -r '.cuentas[0].correo')
+          CLAVE=$(echo "$DEMO" | jq -r '.clave')
+          CSRF=$(curl -fsS -c sesion.txt http://localhost:8080/api/v1/auth/csrf)
+          curl -fsS -b sesion.txt -c sesion.txt             -H "$(echo "$CSRF" | jq -r '.headerName'): $(echo "$CSRF" | jq -r '.token')"             --data-urlencode "username=$CORREO" --data-urlencode "password=$CLAVE"             http://localhost:8080/api/v1/auth/login
+          curl -fsS -b sesion.txt "http://localhost:8080/api/v1/docentes?tamano=2"             | jq -e '.content | length <= 2'
+      - name: Apagar
+        if: always()
+        run: docker compose down -v
