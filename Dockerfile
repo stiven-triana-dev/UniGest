@@ -46,4 +46,5 @@ ENV BIND_ADDRESS=0.0.0.0 \
     SESSION_COOKIE_SECURE=true \
     SPRING_MAIN_LAZY_INITIALIZATION=true
 EXPOSE 8080
-ENTRYPOINT ["java", "-XX:SharedArchiveFile=/app/app.jsa", "-Xlog:cds=off", "-jar", "/app/app/unigest.jar"]
+WORKDIR /app/app
+ENTRYPOINT ["java", "-XX:SharedArchiveFile=/app/app.jsa", "-jar", "unigest.jar"]
