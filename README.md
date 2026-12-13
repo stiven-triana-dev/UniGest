@@ -61,11 +61,24 @@ También calcula la nota definitiva y, en materias que siguen en curso, la nota 
 | **springdoc + Swagger UI** | Documentar la API | Genera la documentación desde los controladores, así no se desactualiza. |
 | **HTML, CSS y JavaScript sin frameworks** | Las pantallas | Quería concentrarme en el backend y entender bien cómo el navegador llama a la API. |
 | **JUnit 5, Mockito y Spring Boot Test** | Pruebas | Mockito prueba los servicios sin base; las pruebas de integración usan PostgreSQL de verdad. |
+| **JaCoCo** | Cobertura de código | Es la herramienta estándar en Java y se integra con Maven: el informe y el mínimo corren con `mvn test`. |
 | **Docker Compose** | Levantar la base y la aplicación juntas | Con un solo comando se tiene todo corriendo, sin instalar Java ni PostgreSQL. |
 | **GitHub Actions** | Correr las pruebas en cada cambio | Gratis, con su propio PostgreSQL 18. |
 | **Docker + Render + Neon** | Publicarlo | Planes gratis; el Dockerfile ajusta la memoria de Java a los 512 MB de Render. |
 
 ## Cómo está organizado
+
+```mermaid
+flowchart LR
+    N["Navegador<br/>panel y portales"] -->|HTTPS + sesión + CSRF| S["Spring Security<br/>roles ADMIN, DOCENTE, ESTUDIANTE"]
+    S --> C["Controladores REST"]
+    C --> SV["Servicios<br/>reglas de notas, cupos y permisos"]
+    SV --> R["Repositorios JPA"]
+    R --> DB[("PostgreSQL<br/>migraciones Flyway")]
+    GH["GitHub Actions<br/>117 pruebas + Docker"] -.-> RD["Render<br/>contenedor Docker"]
+    RD -.-> NE[("Neon<br/>PostgreSQL en la nube")]
+    QA["VisagQA<br/>lunes a viernes"] -.-> RD
+```
 
 El código está agrupado **por módulo** (estudiante, docente, grupo, matrícula, calificación, evaluación, reporte, usuario, portal…). Cada módulo tiene la misma forma:
 
@@ -148,6 +161,8 @@ mvn clean test
 **117 pruebas** con JUnit 5, Mockito y MockMvc: cálculo de notas, matrículas y cupos, servicios, **permisos por rol** (un estudiante recibe `403` en rutas de administración), páginas y filtros de los listados (un tamaño de página de 51 o un estado que no existe reciben `400`) e integración con PostgreSQL. GitHub Actions las corre en cada `push` y cada pull request.
 
 En el mismo flujo, un segundo trabajo levanta todo con `docker compose`, espera a que la API responda, entra con la cuenta de administración de la demo y pide una página de docentes.
+
+**Cobertura (medida con JaCoCo en GitHub Actions el 12 de diciembre de 2026): 72,8 % de las líneas, 58,3 % de las ramas y 66,4 % de los métodos.** Si baja de 70 %, 56 % o 64 %, `mvn test` falla. Las ramas son lo más bajo: faltan pruebas de los caminos de error menos comunes.
 
 Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo publicada desde afuera, con Playwright y Postman, de lunes a viernes.
 
