@@ -35,6 +35,19 @@ jobs:
           cache: maven
       - name: Pruebas
         run: mvn -B clean test
+      - name: Cobertura de código
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import csv
+          t = {}
+          for fila in csv.DictReader(open('target/site/jacoco/jacoco.csv')):
+              for k in ('LINE', 'BRANCH', 'METHOD'):
+                  for e in ('MISSED', 'COVERED'):
+                      t[k + e] = t.get(k + e, 0) + int(fila[k + '_' + e])
+          print('### Cobertura de código')
+          for k, n in (('LINE', 'Líneas'), ('BRANCH', 'Ramas'), ('METHOD', 'Métodos')):
+              print(f"- {n}: {100 * t[k + 'COVERED'] / (t[k + 'COVERED'] + t[k + 'MISSED']):.1f} %")
+          PY
 
   compose:
     runs-on: ubuntu-latest
