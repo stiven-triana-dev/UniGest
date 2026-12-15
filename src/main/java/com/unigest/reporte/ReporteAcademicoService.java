@@ -27,11 +27,13 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
@@ -97,8 +99,7 @@ public class ReporteAcademicoService {
                 new EstudianteDisponible(e.getId(), e.getCodigo(), nombre(e)));
         }
         return unicos.values().stream()
-            .sorted(Comparator.comparing(EstudianteDisponible::nombre,
-                String.CASE_INSENSITIVE_ORDER))
+            .sorted(Comparator.comparing(EstudianteDisponible::nombre, ordenAlfabetico()))
             .toList();
     }
 
@@ -122,12 +123,18 @@ public class ReporteAcademicoService {
                 definitiva, definitiva == null ? null :
                     definitiva.compareTo(APROBATORIA) >= 0));
         }
-        materias.sort(Comparator.comparing(Materia::nombre,
-            String.CASE_INSENSITIVE_ORDER).thenComparing(Materia::grupoCodigo));
+        materias.sort(Comparator.comparing(Materia::nombre, ordenAlfabetico())
+            .thenComparing(Materia::grupoCodigo));
         return new Boletin(estudiante.getId(), estudiante.getCodigo(),
             nombre(estudiante), estudiante.getPrograma().getNombre(), periodo.getId(),
             periodo.getNombre(), List.copyOf(materias),
             resumen(materias.stream().map(Materia::definitiva).toList()));
+    }
+
+    private static Comparator<String> ordenAlfabetico() {
+        Collator espanol = Collator.getInstance(Locale.of("es", "CO"));
+        espanol.setStrength(Collator.PRIMARY);
+        return espanol::compare;
     }
 
     private Periodo periodo(Long id) {
