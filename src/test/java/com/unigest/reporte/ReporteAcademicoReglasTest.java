@@ -131,8 +131,8 @@ class ReporteAcademicoReglasTest {
         when(estudiantes.findById(4L)).thenReturn(Optional.of(estudiante));
         periodo(2L);
         Matricula redes = matricula(1, 10, 2, "ACTIVA", "redes", "G2");
-        Matricula algebraG2 = matricula(2, 11, 2, "FINALIZADA", "Álgebra", "G2");
-        Matricula algebraG1 = matricula(3, 12, 2, "ACTIVA", "álgebra", "G1");
+        Matricula algebraG2 = matricula(2, 11, 2, "FINALIZADA", "álgebra", "G2");
+        Matricula algebraG1 = matricula(3, 12, 2, "ACTIVA", "Álgebra", "G1");
         Matricula retirada = matricula(4, 13, 2, "RETIRADA", "Bases de datos", "G1");
         Matricula otroPeriodo = matricula(5, 14, 9, "ACTIVA", "Cálculo", "G1");
         when(matriculas.findByEstudianteIdOrderByIdAsc(4L)).thenReturn(List.of(redes, algebraG2, algebraG1, retirada, otroPeriodo));
@@ -140,7 +140,7 @@ class ReporteAcademicoReglasTest {
 
         var boletin = servicio.boletin(4L, 2L);
 
-        assertEquals(List.of("álgebra|G1", "Álgebra|G2", "redes|G2"),
+        assertEquals(List.of("Álgebra|G1", "álgebra|G2", "redes|G2"),
                 boletin.materias().stream().map(m -> m.nombre() + "|" + m.grupoCodigo()).toList());
         assertEquals("Ingeniería de Sistemas", boletin.programa());
         assertEquals(3, boletin.resumen().total());

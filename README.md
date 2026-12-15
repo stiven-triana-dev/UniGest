@@ -11,7 +11,7 @@ UniGest es una aplicación web para manejar la parte académica de una universid
 
 La hice para aprender Java y Spring Boot con un problema que conozco de cerca como estudiante: cómo se calculan las notas, quién puede verlas y cuándo.
 
-**Versión** `0.11.0` · **117 pruebas** · **CI** con GitHub Actions, Java 21 y PostgreSQL 18
+**Versión** `0.11.0` · **182 pruebas** · **CI** con GitHub Actions, Java 21 y PostgreSQL 18
 
 ## Pruébalo
 
@@ -75,7 +75,7 @@ flowchart LR
     C --> SV["Servicios<br/>reglas de notas, cupos y permisos"]
     SV --> R["Repositorios JPA"]
     R --> DB[("PostgreSQL<br/>migraciones Flyway")]
-    GH["GitHub Actions<br/>117 pruebas + Docker"] -.-> RD["Render<br/>contenedor Docker"]
+    GH["GitHub Actions<br/>182 pruebas + Docker"] -.-> RD["Render<br/>contenedor Docker"]
     RD -.-> NE[("Neon<br/>PostgreSQL en la nube")]
     QA["VisagQA<br/>lunes a viernes"] -.-> RD
 ```
@@ -158,11 +158,11 @@ Luego abre el panel en <http://localhost:8080/panel/index.html> y los portales e
 mvn clean test
 ```
 
-**117 pruebas** con JUnit 5, Mockito y MockMvc: cálculo de notas, matrículas y cupos, servicios, **permisos por rol** (un estudiante recibe `403` en rutas de administración), páginas y filtros de los listados (un tamaño de página de 51 o un estado que no existe reciben `400`) e integración con PostgreSQL. GitHub Actions las corre en cada `push` y cada pull request.
+**182 pruebas** con JUnit 5, Mockito y MockMvc: cálculo de notas (incluidos los extremos de la escala, las ponderaciones que no suman 100 % y el redondeo), corrección de notas con su motivo e historial, grupos (cupos de 1 a 1000, códigos, asignaturas y períodos inactivos o cerrados, no reabrir un grupo cerrado), evaluaciones (no pasar de 100 %, no editar una publicada), boletines y reportes, la cuenta de administrador inicial, matrículas y cupos, servicios, **permisos por rol** (un estudiante recibe `403` en rutas de administración), páginas y filtros de los listados (un tamaño de página de 51 o un estado que no existe reciben `400`) e integración con PostgreSQL. GitHub Actions las corre en cada `push` y cada pull request.
 
 En el mismo flujo, un segundo trabajo levanta todo con `docker compose`, espera a que la API responda, entra con la cuenta de administración de la demo y pide una página de docentes.
 
-**Cobertura (medida con JaCoCo en GitHub Actions el 12 de diciembre de 2026): 72,8 % de las líneas, 58,3 % de las ramas y 66,4 % de los métodos.** Si baja de 70 %, 56 % o 64 %, `mvn test` falla. Las ramas son lo más bajo: faltan pruebas de los caminos de error menos comunes.
+**Cobertura (medida con JaCoCo en GitHub Actions el 15 de diciembre de 2026): 84,0 % de las líneas, 83,0 % de las ramas y 75,6 % de los métodos.** Si baja de 81 %, 80 % o 73 %, `mvn test` falla. El 12 de diciembre las ramas estaban en 58,3 %: miré en el informe qué caminos de error no tenían prueba (notas, grupos, reportes, evaluaciones y el administrador inicial) y escribí 65 pruebas para esas reglas. Para comprobar que sirven, rompí a propósito cinco reglas (corregir una nota sin motivo, un cupo de más de 1000, una clave de administrador corta, el orden de las materias y la suma de ponderaciones al editar) y cada una hizo fallar al menos una prueba.
 
 Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo publicada desde afuera, con Playwright y Postman, de lunes a viernes.
 
@@ -177,6 +177,7 @@ Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo 
 7. **Los scripts que editan muchos archivos deben filtrar por tipo.** Un script mío dañó una imagen por tratarla como texto.
 8. **Paginar no es solo cortar la lista.** Si traigo los datos relacionados en la misma consulta (`join fetch`), tengo que escribir aparte la consulta que cuenta el total. Y para los filtros opcionales de texto uso `''` en vez de `null`, porque PostgreSQL no sabe de qué tipo es un `null` dentro de la consulta.
 9. **Medir en las condiciones reales, no suponer.** Arranqué la imagen en GitHub Actions con 0,1 CPU, igual que Render, y anoté cuánto tarda cada fase. Así vi que la caché de arranque que creía tener nunca se usaba, y que quitar Flyway, Swagger o los datos de la demo solo ahorraba 2 o 3 segundos cada uno.
+10. **Las pruebas de los caminos de error encuentran errores de verdad.** Al probar el orden del boletín apareció que «Redes» salía antes que «Álgebra»: el orden sin mayúsculas de Java compara códigos de letra, y la «Á» va después de la «z». Lo cambié por el orden alfabético del español (`Collator`), que trata «á» como «a».
 
 ## Problemas que tuve y cómo los resolví
 
@@ -195,6 +196,7 @@ Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo 
 | Mi prueba de integración falló con «column "id" does not exist». | La tabla `docentes` usa `usuario_id` como llave, no una columna `id`. | La prueba usa el id del usuario, igual que el resto del sistema. |
 | La comprobación de Docker que escribí pedía `/panel/` y recibía `404`. | Spring sirve `index.html` solo si se pide el archivo. | La comprobación pide `/panel/index.html`, como los enlaces del README. |
 | La demo en Render tardaba unos 70 segundos en despertar. | La caché CDS se creaba abriendo `unigest.jar` desde su carpeta y la aplicación arrancaba con `/app/app/unigest.jar`. Java exige la misma ruta, así que la descartaba, y `-Xlog:cds=off` escondía el aviso. | La aplicación arranca desde la misma carpeta y con la misma ruta, y quité `-Xlog:cds=off` para que el aviso se vea si vuelve a pasar. En GitHub Actions con 0,1 CPU el arranque bajó de 80 a 55 segundos, pero en Render siguió igual (entre 53 y 68 segundos antes y después, según sus registros): allí lo lento no es cargar las clases. |
+| El boletín y la lista de estudiantes ponían al final lo que empieza con tilde: «Redes» antes que «Álgebra», «Beatriz» antes que «Álvaro». | Ordenaba con `String.CASE_INSENSITIVE_ORDER`, que compara el código de cada letra; la «Á» queda después de la «z». | Uso `Collator` con el español de Colombia y fuerza `PRIMARY`, que ignora tildes y mayúsculas. Una prueba con «Álgebra», «álgebra» y «redes» lo vigila. |
 
 ## Autor
 
