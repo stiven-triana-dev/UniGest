@@ -11,7 +11,7 @@ UniGest es una aplicación web para manejar la parte académica de una universid
 
 La hice para aprender Java y Spring Boot con un problema que conozco de cerca como estudiante: cómo se calculan las notas, quién puede verlas y cuándo.
 
-**Versión** `0.11.0` · **182 pruebas** · **CI** con GitHub Actions, Java 21 y PostgreSQL 18
+**Versión** `0.11.0` · **238 pruebas** · **CI** con GitHub Actions, Java 21 y PostgreSQL 18
 
 ## Pruébalo
 
@@ -75,7 +75,7 @@ flowchart LR
     C --> SV["Servicios<br/>reglas de notas, cupos y permisos"]
     SV --> R["Repositorios JPA"]
     R --> DB[("PostgreSQL<br/>migraciones Flyway")]
-    GH["GitHub Actions<br/>182 pruebas + Docker"] -.-> RD["Render<br/>contenedor Docker"]
+    GH["GitHub Actions<br/>238 pruebas + Docker"] -.-> RD["Render<br/>contenedor Docker"]
     RD -.-> NE[("Neon<br/>PostgreSQL en la nube")]
     QA["VisagQA<br/>lunes a viernes"] -.-> RD
 ```
@@ -104,6 +104,8 @@ UniGest/
 - Inicio de sesión con Spring Security y sesiones HTTP que vencen a los 30 minutos sin uso.
 - Tres roles: `ADMIN`, `DOCENTE` y `ESTUDIANTE`. Además de proteger la ruta, el servicio revisa que un docente solo vea sus grupos y un estudiante solo sus notas publicadas.
 - Contraseñas con BCrypt. Quien recibe una clave temporal debe cambiarla antes de ver datos académicos.
+- **Límite de intentos:** 10 contraseñas equivocadas por cuenta y 50 en total desde la misma red cada 15 minutos. Entrar bien no gasta intentos. No bloqueo la cuenta para todo el mundo, porque entonces cualquiera podría dejar por fuera a otra persona. La contraseña actual, al cambiarla, también tiene 10 intentos.
+- **Sesiones que se cierran solas:** si cambia la contraseña, se emite una clave temporal, se desactiva la cuenta o cambia el correo, las sesiones abiertas dejan de servir. Quien cambia su propia contraseña conserva la suya.
 - CSRF activado y cookies `HttpOnly` y `SameSite=Lax`. En la demo publicada, la cookie además es `Secure` (`SESSION_COOKIE_SECURE=true`) y todo va por HTTPS.
 - En local escucha solo en `127.0.0.1`; en Docker escucha en todas las interfaces para que Render pueda llegar.
 - Los errores no muestran mensajes internos ni trazas.
@@ -150,7 +152,7 @@ Luego abre el panel en <http://localhost:8080/panel/index.html> y los portales e
 **Modo demo y Docker**
 
 - `UNIGEST_DEMO=true` carga los datos de `src/main/resources/demo/datos-demo.sql` y crea las tres cuentas de prueba. **Vacía las tablas académicas**: úsalo solo en una base para la demo.
-- El `Dockerfile` compila con Maven y corre con Java 21. Variables: `DB_URL` (`jdbc:postgresql://HOST/BASE?sslmode=require`), `DB_USER`, `DB_PASSWORD` y, para la demo, `UNIGEST_DEMO=true`.
+- El `Dockerfile` compila con Maven y corre con Java 21. Variables: `DB_URL` (`jdbc:postgresql://HOST/BASE?sslmode=require`), `DB_USER`, `DB_PASSWORD` y, para la demo, `UNIGEST_DEMO=true`. En Render el límite de intentos usa la IP que informa Cloudflare; en otro servicio, `ENCABEZADO_IP_CLIENTE` dice en qué encabezado llega la IP real, y solo se debe poner si el intermediario siempre lo reemplaza.
 
 ## Pruebas
 
@@ -158,11 +160,11 @@ Luego abre el panel en <http://localhost:8080/panel/index.html> y los portales e
 mvn clean test
 ```
 
-**182 pruebas** con JUnit 5, Mockito y MockMvc: cálculo de notas (incluidos los extremos de la escala, las ponderaciones que no suman 100 % y el redondeo), corrección de notas con su motivo e historial, grupos (cupos de 1 a 1000, códigos, asignaturas y períodos inactivos o cerrados, no reabrir un grupo cerrado), evaluaciones (no pasar de 100 %, no editar una publicada), boletines y reportes, la cuenta de administrador inicial, matrículas y cupos, servicios, **permisos por rol** (un estudiante recibe `403` en rutas de administración), páginas y filtros de los listados (un tamaño de página de 51 o un estado que no existe reciben `400`) e integración con PostgreSQL. GitHub Actions las corre en cada `push` y cada pull request.
+**238 pruebas** con JUnit 5, Mockito y MockMvc: cálculo de notas (incluidos los extremos de la escala, las ponderaciones que no suman 100 % y el redondeo), corrección de notas con su motivo e historial, grupos (cupos de 1 a 1000, códigos, asignaturas y períodos inactivos o cerrados, no reabrir un grupo cerrado), evaluaciones (no pasar de 100 %, no editar una publicada), boletines y reportes, la cuenta de administrador inicial, matrículas y cupos, servicios, **permisos por rol** (un estudiante recibe `403` en rutas de administración), **ataques de seguridad** (`SeguridadIntegracionTest`: adivinar claves, sesiones viejas, grupos y notas de otros, notas sin publicar), páginas y filtros de los listados (un tamaño de página de 51 o un estado que no existe reciben `400`) e integración con PostgreSQL. GitHub Actions las corre en cada `push` y cada pull request.
 
 En el mismo flujo, un segundo trabajo levanta todo con `docker compose`, espera a que la API responda, entra con la cuenta de administración de la demo y pide una página de docentes.
 
-**Cobertura (medida con JaCoCo en GitHub Actions el 15 de diciembre de 2026): 84,0 % de las líneas, 83,0 % de las ramas y 75,6 % de los métodos.** Si baja de 81 %, 80 % o 73 %, `mvn test` falla. El 12 de diciembre las ramas estaban en 58,3 %: miré en el informe qué caminos de error no tenían prueba (notas, grupos, reportes, evaluaciones y el administrador inicial) y escribí 65 pruebas para esas reglas. Para comprobar que sirven, rompí a propósito cinco reglas (corregir una nota sin motivo, un cupo de más de 1000, una clave de administrador corta, el orden de las materias y la suma de ponderaciones al editar) y cada una hizo fallar al menos una prueba.
+**Cobertura (medida con JaCoCo el 21 de diciembre de 2026): 88,2 % de las líneas, 85,8 % de las ramas y 82,3 % de los métodos.** Si baja de 81 %, 80 % o 73 %, `mvn test` falla. El 12 de diciembre las ramas estaban en 58,3 %: miré en el informe qué caminos de error no tenían prueba (notas, grupos, reportes, evaluaciones y el administrador inicial) y escribí 65 pruebas para esas reglas. Para comprobar que sirven, rompí a propósito cinco reglas (corregir una nota sin motivo, un cupo de más de 1000, una clave de administrador corta, el orden de las materias y la suma de ponderaciones al editar) y cada una hizo fallar al menos una prueba.
 
 Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo publicada desde afuera, con Playwright y Postman, de lunes a viernes.
 
@@ -178,6 +180,7 @@ Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo 
 8. **Paginar no es solo cortar la lista.** Si traigo los datos relacionados en la misma consulta (`join fetch`), tengo que escribir aparte la consulta que cuenta el total. Y para los filtros opcionales de texto uso `''` en vez de `null`, porque PostgreSQL no sabe de qué tipo es un `null` dentro de la consulta.
 9. **Medir en las condiciones reales, no suponer.** Arranqué la imagen en GitHub Actions con 0,1 CPU, igual que Render, y anoté cuánto tarda cada fase. Así vi que la caché de arranque que creía tener nunca se usaba, y que quitar Flyway, Swagger o los datos de la demo solo ahorraba 2 o 3 segundos cada uno.
 10. **Las pruebas de los caminos de error encuentran errores de verdad.** Al probar el orden del boletín apareció que «Redes» salía antes que «Álgebra»: el orden sin mayúsculas de Java compara códigos de letra, y la «Á» va después de la «z». Lo cambié por el orden alfabético del español (`Collator`), que trata «á» como «a».
+11. **Una sesión es una copia de los permisos, no los permisos.** Spring guarda quién eres al entrar y no vuelve a preguntar. Por eso, cambiar la contraseña no sacaba a quien ya estaba adentro. Lo descubrí escribiendo los ataques como pruebas y corriéndolos antes de corregir nada; los que no funcionaron se quedaron como pruebas de que esa protección existe.
 
 ## Problemas que tuve y cómo los resolví
 
@@ -197,6 +200,9 @@ Además, [VisagQA](https://github.com/stiven-triana-dev/VisagQA) prueba la demo 
 | La comprobación de Docker que escribí pedía `/panel/` y recibía `404`. | Spring sirve `index.html` solo si se pide el archivo. | La comprobación pide `/panel/index.html`, como los enlaces del README. |
 | La demo en Render tardaba unos 70 segundos en despertar. | La caché CDS se creaba abriendo `unigest.jar` desde su carpeta y la aplicación arrancaba con `/app/app/unigest.jar`. Java exige la misma ruta, así que la descartaba, y `-Xlog:cds=off` escondía el aviso. | La aplicación arranca desde la misma carpeta y con la misma ruta, y quité `-Xlog:cds=off` para que el aviso se vea si vuelve a pasar. En GitHub Actions con 0,1 CPU el arranque bajó de 80 a 55 segundos, pero en Render siguió igual (entre 53 y 68 segundos antes y después, según sus registros): allí lo lento no es cargar las clases. |
 | El boletín y la lista de estudiantes ponían al final lo que empieza con tilde: «Redes» antes que «Álgebra», «Beatriz» antes que «Álvaro». | Ordenaba con `String.CASE_INSENSITIVE_ORDER`, que compara el código de cada letra; la «Á» queda después de la «z». | Uso `Collator` con el español de Colombia y fuerza `PRIMARY`, que ignora tildes y mayúsculas. Una prueba con «Álgebra», «álgebra» y «redes» lo vigila. |
+| Se podían probar contraseñas sin ningún límite. | Spring Security no trae ese límite: hay que escribirlo. | Un filtro cuenta solo los fallos, por cuenta y por red. En Render usa la IP real que manda Cloudflare; la había contado mal en otro proyecto y allí el límite no servía. |
+| Cambiar la contraseña, emitir una clave temporal o desactivar la cuenta no cerraba las sesiones abiertas. | La sesión guardaba los datos del momento de entrar y nadie los volvía a comparar. | Cada petición a la API compara la sesión con la cuenta actual; si algo cambió, la cierra. |
+| Una sesión vieja podía mostrar el boletín de otra persona. | La sesión reconocía a la persona por su correo. Si administración le cambiaba el correo y se lo daba a otro estudiante, la sesión anterior pasaba a ser la de él. | La sesión también guarda el número de la cuenta y se cierra si no coincide. |
 
 ## Autor
 

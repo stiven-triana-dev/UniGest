@@ -90,7 +90,8 @@
       403: 'Acceso denegado o token CSRF no válido.',
       404: 'No se encontró el registro solicitado.',
       409: 'La operación no está permitida: registro duplicado, grupo cerrado o sin cupos.',
-      422: 'Los datos seleccionados no están disponibles.'
+      422: 'Los datos seleccionados no están disponibles.',
+      429: 'Demasiados intentos. Espera unos minutos y vuelve a intentar.'
     };
     return messages[e?.status] || (e instanceof TypeError
       ? 'No hay conexión con UniGest.'

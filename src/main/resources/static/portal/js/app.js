@@ -24,6 +24,7 @@
       if (r.status===401) message='Tu sesión expiró. Inicia sesión otra vez.';
       if (r.status===403) message='No tienes permiso para esta operación.';
       if (r.status===404) message='El registro no está asignado a tu cuenta.';
+      if (r.status===429) message='Demasiados intentos. Espera unos minutos y vuelve a intentar.';
       if (r.status===409) message='La operación no está permitida por las reglas académicas.';
       throw new Error(message);
     }
@@ -90,7 +91,9 @@
         method:'POST',credentials:'same-origin',cache:'no-store',
         headers:{'Content-Type':'application/x-www-form-urlencoded',[csrf.headerName]:csrf.token},body
       });
-      if(!r.ok)throw new Error('Correo o contraseña incorrectos.');
+      if(!r.ok)throw new Error(r.status===429
+        ?'Demasiados intentos. Espera unos minutos y vuelve a intentar.'
+        :'Correo o contraseña incorrectos.');
       e.target.reset();
       await fetchCsrf();
       await afterLogin();

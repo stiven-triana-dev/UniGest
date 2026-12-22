@@ -63,7 +63,7 @@ public class CuentaAccesoService {
     }
 
     @Transactional
-    public void cambiar(String correo, String actual, String nueva) {
+    public String cambiar(String correo, String actual, String nueva) {
         Usuario u = buscarActivo(correo);
         protegerDemo(u.getCorreo());
         if (!encoder.matches(actual, obtenerHash(u))) {
@@ -77,6 +77,7 @@ public class CuentaAccesoService {
                 "La nueva contraseña debe ser distinta y tener entre 12 y 72 bytes");
         }
         u.cambiarClave(encoder.encode(nueva), false);
+        return obtenerHash(u);
     }
 
     private Usuario buscarActivo(String correo) {

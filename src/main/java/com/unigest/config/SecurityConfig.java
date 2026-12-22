@@ -1,10 +1,12 @@
 package com.unigest.config;
 
+import com.unigest.usuario.SesionVigenteFilter;
 import com.unigest.usuario.UsuarioAutenticacionService;
 import com.unigest.usuario.UsuarioRepository;
 
 import jakarta.servlet.DispatcherType;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -17,7 +19,9 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
 @EnableWebSecurity
@@ -37,7 +41,19 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http) throws Exception {
+            HttpSecurity http,
+            UsuarioRepository usuarios,
+            @Value("${ENCABEZADO_IP_CLIENTE:}") String encabezadoIp,
+            @Value("${RENDER:false}") boolean enRender) throws Exception {
+
+        http.addFilterBefore(
+                new LimiteIntentosFilter(new IpCliente(encabezadoIp, enRender)),
+                UsernamePasswordAuthenticationFilter.class
+        );
+        http.addFilterBefore(
+                new SesionVigenteFilter(usuarios),
+                AnonymousAuthenticationFilter.class
+        );
 
         http.authorizeHttpRequests(auth -> auth
 

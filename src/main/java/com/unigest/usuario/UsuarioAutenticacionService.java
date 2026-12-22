@@ -3,7 +3,7 @@ package com.unigest.usuario;
 
 import java.util.Locale;
 
-import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -41,10 +41,6 @@ public class UsuarioAutenticacionService implements UserDetailsService {
                 })
                 .toArray(String[]::new);
 
-        return User.withUsername(usuario.getCorreo())
-                .password(usuario.obtenerClaveHash())
-                .disabled(!usuario.isActivo())
-                .authorities(permisos)
-                .build();
+        return new CuentaSesion(usuario, AuthorityUtils.createAuthorityList(permisos));
     }
 }

@@ -29,7 +29,8 @@ public class AccesoController {
 
     @PostMapping("/api/v1/auth/cambiar-clave")
     public ResponseEntity<Void> cambiar(@Valid @RequestBody CambiarClave datos, Authentication auth) {
-        cuentas.cambiar(auth.getName(), datos.actual(), datos.nueva());
+        String claveHash = cuentas.cambiar(auth.getName(), datos.actual(), datos.nueva());
+        if (auth.getPrincipal() instanceof CuentaSesion cuenta) cuenta.renovar(claveHash);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 }
